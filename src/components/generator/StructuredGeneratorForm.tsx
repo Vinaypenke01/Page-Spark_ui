@@ -5,13 +5,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Sparkles, ArrowRight, ArrowLeft, Check, Calendar, MapPin, Clock, Edit, Eye } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Sparkles, ArrowRight, ArrowLeft, Check, Calendar, MapPin, Clock, Edit, Eye, MessageSquare, Ticket } from "lucide-react";
 import {
-    OCCASIONS,
+    BIRTHDAY_SUBTYPES,
     COMMON_FIELDS,
     OCCASION_FIELDS,
     DESIGN_PREFERENCES,
     type OccasionType,
+    type BirthdaySubType,
     type FieldDefinition,
 } from "@/constants/occasionFields";
 import type { StructuredFormData } from "@/types/generator";
@@ -23,13 +25,15 @@ interface StructuredGeneratorFormProps {
 
 const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorFormProps) => {
     const [step, setStep] = useState(1);
-    const [formData, setFormData] = useState<Partial<StructuredFormData>>({
+    const [formData, setFormData] = useState<Partial<StructuredFormData & { sub_type: BirthdaySubType }>>({
+        occasion: "birthday",
+        sub_type: "wishes",
         specific_fields: {},
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [isPromptEditable, setIsPromptEditable] = useState(false);
 
-    const updateField = (field: keyof StructuredFormData, value: any) => {
+    const updateField = (field: string, value: any) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
         if (errors[field]) {
             setErrors((prev) => {
@@ -45,10 +49,17 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
             ...prev,
             specific_fields: { ...prev.specific_fields, [field]: value },
         }));
+        if (errors[field]) {
+            setErrors((prev) => {
+                const newErrors = { ...prev };
+                delete newErrors[field];
+                return newErrors;
+            });
+        }
     };
 
     const generatePromptPreview = () => {
-        const occasion = formData.occasion?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Generic';
+        const subType = formData.sub_type || 'wishes';
         const title = formData.title || '';
         const theme = formData.theme?.replace(/\b\w/g, l => l.toUpperCase()) || 'Modern';
         const font = formData.font || 'sans';
@@ -56,7 +67,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
 
         const promptParts = [
             `You are a professional web designer and frontend developer.`,
-            `Create a visually attractive, single-page ${occasion} website.`,
+            `Create a visually attractive, single-page Birthday ${subType === 'wishes' ? 'Wishes' : 'Invitation'} website.`,
             ``,
             `Page Title: ${title}`,
             `Design Theme: ${theme}`,
@@ -67,7 +78,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
         ];
 
         // Add common fields
-        const excludeKeys = ['occasion', 'email', 'theme', 'title', 'specific_fields', 'font', 'language', 'color', 'generatedPrompt'];
+        const excludeKeys = ['occasion', 'sub_type', 'email', 'theme', 'title', 'specific_fields', 'font', 'language', 'color', 'generatedPrompt'];
         for (const [key, value] of Object.entries(formData)) {
             if (!excludeKeys.includes(key) && value) {
                 const readableKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -79,7 +90,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
         const specificFields = formData.specific_fields || {};
         if (Object.keys(specificFields).length > 0) {
             promptParts.push('');
-            promptParts.push('### Occasion-Specific Details');
+            promptParts.push(`### Birthday-${subType === 'wishes' ? 'Wishes' : 'Invitation'} Details`);
             for (const [key, value] of Object.entries(specificFields)) {
                 if (value && value !== 'undefined') {
                     const readableKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
@@ -89,29 +100,31 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
         }
 
         // Add design and technical requirements
+        const goal = subType === 'wishes'
+            ? "Create an emotional, heart-centered birthday wish page with expressive visuals."
+            : "Create a clear, informative birthday invitation page where guests find event details easily.";
+
         promptParts.push(
             '',
             '### Design & Layout Instructions',
-            `- Use a ${theme.toLowerCase()} visual style suitable for a ${occasion}.`,
+            `- Goal: ${goal}`,
+            `- Use a ${theme.toLowerCase()} visual style suitable for a Birthday ${subType}.`,
             '- Follow this section order:',
-            '  1. Hero section (title, short message)',
-            '  2. Event details (date, time, venue)',
-            '  3. Additional information / special message',
-            '  4. Contact or RSVP section',
-            '- Use clean spacing, clear typography, and balanced layout.',
-            '- Add subtle decorative elements relevant to the occasion.',
+            '  1. Hero section (celebratory headline + elegant subtitle)',
+            subType === 'invitation' ? '  2. Event details (date, time, venue - bold labels)' : '  2. Emotional Message (centered, heart-touching)',
+            '  3. Special section (soft neutral break / Story section)',
+            '  4. Visual centerpiece (icon clusters with personal framing)',
+            subType === 'invitation' ? '  5. RSVP (clear CTA + urgency cue)' : '  5. Warm Closure (Footer)',
+            '- Use expressive gradients, balanced visual rhythm, and accessibility contrast.',
             '',
             '### Technical Requirements',
             '- Output ONLY valid HTML with Tailwind CSS utility classes.',
             '- Use semantic HTML5 elements.',
-            '- Include Tailwind CSS CDN in the <head> section: <script src="https://cdn.tailwindcss.com"></script>',
-            '- Use ONLY Tailwind CSS utility classes for styling - NO custom CSS or <style> tags.',
+            '- Use ONLY Tailwind CSS utility classes - NO custom CSS or <style> tags.',
+            '- STRICT: PROHIBITED: inventing font utility classes. Use inline style for custom script fonts.',
             '- Do NOT include explanations, markdown, or comments.',
-            '- Do NOT include external libraries or images (except Tailwind CDN).',
             '- Do NOT include any JavaScript code.',
-            '- The page must be fully responsive using Tailwind\'s responsive classes.',
-            '- Use Tailwind\'s color palette and spacing system.',
-            '- Example: Use classes like \'bg-blue-500\', \'text-white\', \'p-4\', \'rounded-lg\', etc.'
+            '- The page must be fully responsive.'
         );
 
         return promptParts.join('\n');
@@ -122,8 +135,8 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
         let isValid = true;
 
         if (currentStep === 1) {
-            if (!formData.occasion) {
-                newErrors.occasion = "Please select an occasion";
+            if (!formData.sub_type) {
+                newErrors.sub_type = "Please select a style";
                 isValid = false;
             }
         } else if (currentStep === 2) {
@@ -137,20 +150,27 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
                     isValid = false;
                 }
             });
+            // Show sub-type specific required fields for Step 2
+            const currentFields = OCCASION_FIELDS[`birthday_${formData.sub_type}`] || [];
+            // Assuming first 4 fields are Step 2 and rest are Step 3 for simplicity or tagging them
+            currentFields.slice(0, 4).forEach(field => {
+                if (field.required && !formData.specific_fields?.[field.id]) {
+                    newErrors[field.id] = `${field.label} is required`;
+                    isValid = false;
+                }
+            });
+        } else if (currentStep === 3) {
             if (!formData.theme) {
                 newErrors.theme = "Please select a theme";
                 isValid = false;
             }
-        } else if (currentStep === 3) {
-            if (formData.occasion) {
-                const fields = OCCASION_FIELDS[formData.occasion];
-                fields.forEach((field) => {
-                    if (field.required && !formData.specific_fields?.[field.id]) {
-                        newErrors[field.id] = `${field.label} is required`;
-                        isValid = false;
-                    }
-                });
-            }
+            const currentFields = OCCASION_FIELDS[`birthday_${formData.sub_type}`] || [];
+            currentFields.slice(4).forEach(field => {
+                if (field.required && !formData.specific_fields?.[field.id]) {
+                    newErrors[field.id] = `${field.label} is required`;
+                    isValid = false;
+                }
+            });
         }
 
         setErrors(newErrors);
@@ -159,28 +179,22 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
 
     const handleNext = async () => {
         if (validateStep(step)) {
-            // Generate AI prompt when moving from step 3 to step 4
             if (step === 3) {
-                setIsPromptEditable(false); // Reset to readonly mode
-                setStep((prev) => prev + 1); // Move to step 4 first
+                setIsPromptEditable(false);
+                setStep((prev) => prev + 1);
                 window.scrollTo({ top: 0, behavior: "smooth" });
 
-                // Show loading state while generating prompt
                 setFormData((prev) => ({ ...prev, generatedPrompt: 'Generating AI-optimized prompt...' }));
 
                 try {
-                    // Call backend to generate AI prompt
                     const { api } = await import('@/services/api');
                     const response = await api.pages.generatePrompt(formData);
-
-                    // Set the AI-generated prompt
                     setFormData((prev) => ({ ...prev, generatedPrompt: response.generated_prompt }));
                 } catch (error) {
                     console.error('Failed to generate AI prompt:', error);
-                    // Show error - Groq should always work if API key is valid
                     setFormData((prev) => ({
                         ...prev,
-                        generatedPrompt: `❌ Error: ${error instanceof Error ? error.message : 'Failed to generate prompt'}.\n\nPlease check:\n1. Your Groq API key is set correctly\n2. You have internet connection\n3. Groq service is available`
+                        generatedPrompt: `❌ Error: ${error instanceof Error ? error.message : 'Failed to generate prompt'}.`
                     }));
                 }
             } else {
@@ -196,7 +210,6 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
 
     const handleSubmit = () => {
         if (validateStep(4)) {
-            // Use the generated or edited prompt
             const finalData = {
                 ...formData,
                 prompt: formData.generatedPrompt || generatePromptPreview()
@@ -206,9 +219,32 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
     };
 
     const renderField = (field: FieldDefinition, value: any, onChange: (val: any) => void) => {
+        if (field.type === "radio" && field.options) {
+            return (
+                <div key={field.id} className="space-y-3">
+                    <Label className="text-sm font-semibold">{field.label} {field.required && <span className="text-destructive">*</span>}</Label>
+                    <RadioGroup
+                        value={value}
+                        onValueChange={onChange}
+                        className="grid grid-cols-2 gap-4"
+                    >
+                        {field.options.map((option) => (
+                            <div key={option} className="flex items-center space-x-2 border border-border p-3 rounded-lg hover:bg-muted/50 cursor-pointer">
+                                <RadioGroupItem value={option} id={`${field.id}-${option}`} />
+                                <Label htmlFor={`${field.id}-${option}`} className="cursor-pointer font-normal w-full">{option}</Label>
+                            </div>
+                        ))}
+                    </RadioGroup>
+                    {errors[field.id] && (
+                        <p className="text-xs text-destructive">{errors[field.id]}</p>
+                    )}
+                </div>
+            );
+        }
+
         return (
             <div key={field.id} className="space-y-2">
-                <Label htmlFor={field.id}>
+                <Label htmlFor={field.id} className="text-sm font-semibold">
                     {field.label} {field.required && <span className="text-destructive">*</span>}
                 </Label>
 
@@ -218,7 +254,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
                         placeholder={field.placeholder}
                         value={value || ""}
                         onChange={(e) => onChange(e.target.value)}
-                        className={errors[field.id] ? "border-destructive" : ""}
+                        className={errors[field.id] ? "border-destructive focus-visible:ring-destructive" : ""}
                     />
                 ) : field.type === "select" ? (
                     <Select value={value || ""} onValueChange={onChange}>
@@ -240,7 +276,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
                         placeholder={field.placeholder}
                         value={value || ""}
                         onChange={(e) => onChange(e.target.value)}
-                        className={errors[field.id] ? "border-destructive" : ""}
+                        className={errors[field.id] ? "border-destructive focus-visible:ring-destructive" : ""}
                     />
                 )}
 
@@ -254,7 +290,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
     return (
         <div className="space-y-8">
             {/* Progress Indicator */}
-            <div className="flex items-center justify-between px-2 mb-8">
+            <div className="flex items-center justify-between px-2 mb-8 relative">
                 {[1, 2, 3, 4].map((s) => (
                     <div key={s} className="flex flex-col items-center relative z-10">
                         <div
@@ -266,7 +302,7 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
                             {step > s ? <Check className="h-6 w-6" /> : s}
                         </div>
                         <span className="text-xs mt-2 font-medium text-muted-foreground hidden sm:block">
-                            {s === 1 ? "Occasion" : s === 2 ? "Details" : s === 3 ? "Specifics" : "Preview"}
+                            {s === 1 ? "Style" : s === 2 ? "Details" : s === 3 ? "Extras" : "Preview"}
                         </span>
                     </div>
                 ))}
@@ -280,135 +316,125 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
 
             {step === 1 && (
                 <div className="space-y-6 animate-fade-in">
-                    <div className="text-center mb-8">
-                        <h2 className="text-2xl font-bold mb-2">What are you celebrating?</h2>
-                        <p className="text-muted-foreground">Choose an occasion to get started</p>
+                    <div className="text-center mb-10">
+                        <h2 className="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-purple-600">Choose Your Celebration Style</h2>
+                        <p className="text-muted-foreground mt-2">What kind of birthday page are we creating today?</p>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {OCCASIONS.map((occ) => (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {BIRTHDAY_SUBTYPES.map((sub) => (
                             <Card
-                                key={occ.value}
-                                className={`p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-1 ${formData.occasion === occ.value
-                                    ? "border-primary ring-2 ring-primary ring-offset-2 bg-primary/5"
-                                    : "border-border"
+                                key={sub.value}
+                                className={`p-8 cursor-pointer transition-all duration-300 hover:shadow-2xl group flex flex-col items-center text-center space-y-4 border-2 ${formData.sub_type === sub.value
+                                    ? "border-primary bg-primary/5 ring-4 ring-primary/10"
+                                    : "border-border hover:border-primary/50"
                                     }`}
-                                onClick={() => {
-                                    updateField("occasion", occ.value);
-                                    setErrors((prev) => {
-                                        const newErrors = { ...prev };
-                                        delete newErrors.occasion;
-                                        return newErrors;
-                                    });
-                                }}
+                                onClick={() => updateField("sub_type", sub.value)}
                             >
-                                <div className="text-center font-medium">{occ.label}</div>
+                                <div className={`p-4 rounded-2xl transition-colors ${formData.sub_type === sub.value ? 'bg-primary text-primary-foreground' : 'bg-muted group-hover:bg-primary/20 group-hover:text-primary'}`}>
+                                    {sub.value === 'wishes' ? <MessageSquare className="h-10 w-10" /> : <Ticket className="h-10 w-10" />}
+                                </div>
+                                <h3 className="text-xl font-bold">{sub.label}</h3>
+                                <p className="text-sm text-muted-foreground">{sub.description}</p>
                             </Card>
                         ))}
                     </div>
-                    {errors.occasion && (
-                        <p className="text-center text-destructive font-medium mt-4">{errors.occasion}</p>
-                    )}
                 </div>
             )}
 
             {step === 2 && (
                 <div className="space-y-6 animate-fade-in">
                     <div className="text-center mb-6">
-                        <h2 className="text-2xl font-bold">Basic Details</h2>
-                        <p className="text-muted-foreground">Tell us the essentials</p>
+                        <h2 className="text-2xl font-bold">Essential Details</h2>
+                        <p className="text-muted-foreground">The core information for your {formData.sub_type === 'wishes' ? 'wish page' : 'invitation'}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Email - Always first */}
                         <div className="space-y-2 md:col-span-2">
-                            <Label htmlFor="email">Your Email <span className="text-destructive">*</span></Label>
+                            <Label htmlFor="email" className="text-sm font-semibold">Your Email <span className="text-destructive">*</span></Label>
                             <Input
                                 id="email"
                                 type="email"
                                 placeholder="you@email.com"
                                 value={formData.email || ""}
                                 onChange={(e) => updateField("email", e.target.value)}
-                                className={errors.email ? "border-destructive" : ""}
+                                className={errors.email ? "border-destructive focus-visible:ring-destructive" : ""}
                             />
                             {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
                         </div>
 
                         {COMMON_FIELDS.map((field) => (
+                            <div key={field.id} className="md:col-span-2">
+                                {renderField(field, formData[field.id as keyof StructuredFormData], (val) => updateField(field.id, val))}
+                            </div>
+                        ))}
+
+                        {OCCASION_FIELDS[`birthday_${formData.sub_type}`].slice(0, 4).map((field) => (
                             <div key={field.id} className={field.type === 'textarea' ? "md:col-span-2" : ""}>
                                 {renderField(
                                     field,
-                                    formData[field.id as keyof StructuredFormData],
-                                    (val) => updateField(field.id as keyof StructuredFormData, val)
+                                    formData.specific_fields?.[field.id],
+                                    (val) => updateSpecificField(field.id, val)
                                 )}
                             </div>
                         ))}
                     </div>
-
-                    <div className="border-t pt-6 mt-6">
-                        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                            <Sparkles className="h-5 w-5 text-primary" /> Design Preferences
-                        </h3>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="space-y-2">
-                                <Label>Theme <span className="text-destructive">*</span></Label>
-                                <Select value={formData.theme || ""} onValueChange={(val) => updateField("theme", val)}>
-                                    <SelectTrigger className={errors.theme ? "border-destructive" : ""}>
-                                        <SelectValue placeholder="Select Theme" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {DESIGN_PREFERENCES.themes.map((t) => (
-                                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {errors.theme && <p className="text-xs text-destructive">{errors.theme}</p>}
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label>Language</Label>
-                                <Select value={formData.language || "english"} onValueChange={(val) => updateField("language", val)}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Language" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {DESIGN_PREFERENCES.languages.map((l) => (
-                                            <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label>Font Style</Label>
-                                <Select value={formData.font || "sans"} onValueChange={(val) => updateField("font", val)}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Font" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {DESIGN_PREFERENCES.fonts.map((f) => (
-                                            <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             )}
 
-            {step === 3 && formData.occasion && (
+            {step === 3 && (
                 <div className="space-y-6 animate-fade-in">
                     <div className="text-center mb-6">
-                        <h2 className="text-2xl font-bold">Specific Details</h2>
-                        <p className="text-muted-foreground">
-                            Customize your {OCCASIONS.find(o => o.value === formData.occasion)?.label} page
-                        </p>
+                        <h2 className="text-2xl font-bold">Personal Touches & Design</h2>
+                        <p className="text-muted-foreground">Make it look and feel exactly how you want</p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-muted/30 p-6 rounded-xl border border-border">
-                        {OCCASION_FIELDS[formData.occasion].map((field) => (
-                            <div key={field.id} className={field.type === 'textarea' ? "md:col-span-2" : ""}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 bg-muted/30 p-8 rounded-2xl border border-border">
+                        <div className="space-y-2">
+                            <Label className="text-sm font-semibold">Theme <span className="text-destructive">*</span></Label>
+                            <Select value={formData.theme || ""} onValueChange={(val) => updateField("theme", val)}>
+                                <SelectTrigger className={errors.theme ? "border-destructive" : ""}>
+                                    <SelectValue placeholder="Select Theme" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DESIGN_PREFERENCES.themes.map((t) => (
+                                        <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            {errors.theme && <p className="text-xs text-destructive">{errors.theme}</p>}
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label className="text-sm font-semibold">Language</Label>
+                            <Select value={formData.language || "english"} onValueChange={(val) => updateField("language", val)}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Language" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DESIGN_PREFERENCES.languages.map((l) => (
+                                        <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label className="text-sm font-semibold">Font Style</Label>
+                            <Select value={formData.font || "sans"} onValueChange={(val) => updateField("font", val)}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Font" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {DESIGN_PREFERENCES.fonts.map((f) => (
+                                        <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {OCCASION_FIELDS[`birthday_${formData.sub_type}`].slice(4).map((field) => (
+                            <div key={field.id} className="md:col-span-2">
                                 {renderField(
                                     field,
                                     formData.specific_fields?.[field.id],
@@ -425,32 +451,25 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
                     <div className="text-center mb-6">
                         <h2 className="text-2xl font-bold flex items-center justify-center gap-2">
                             <Eye className="h-6 w-6 text-primary" />
-                            Review Your Prompt
+                            Review Birthday Spark Concept
                         </h2>
                         <p className="text-muted-foreground mt-2">
-                            This is the AI-optimized prompt that will generate your page. You can edit it if needed.
+                            Our AI optimized this for a {formData.sub_type === 'wishes' ? 'touching wish' : 'clear invitation'}.
                         </p>
                     </div>
 
-                    <Card className="p-6 bg-muted/30 border-2 border-primary/20">
+                    <Card className="p-6 bg-muted/40 border-2 border-primary/20 backdrop-blur-sm shadow-inner">
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
-                                <Label className="text-base font-semibold">Generated Prompt</Label>
+                                <Label className="text-base font-semibold">AI Generated Prompt</Label>
                                 <Button
                                     variant={isPromptEditable ? "default" : "outline"}
                                     size="sm"
                                     onClick={() => setIsPromptEditable(!isPromptEditable)}
                                     className="gap-2"
                                 >
-                                    {isPromptEditable ? (
-                                        <>
-                                            <Eye className="h-4 w-4" /> View Mode
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Edit className="h-4 w-4" /> Edit Prompt
-                                        </>
-                                    )}
+                                    {isPromptEditable ? <Eye className="h-4 w-4" /> : <Edit className="h-4 w-4" />}
+                                    {isPromptEditable ? "Lock & View" : "Quick Edit"}
                                 </Button>
                             </div>
 
@@ -458,21 +477,11 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
                                 value={formData.generatedPrompt || ''}
                                 onChange={(e) => updateField('generatedPrompt', e.target.value)}
                                 readOnly={!isPromptEditable}
-                                className={`min-h-[400px] font-mono text-sm ${isPromptEditable
-                                    ? 'bg-background border-primary'
-                                    : 'bg-muted/50 cursor-default'
+                                className={`min-h-[400px] font-mono text-sm shadow-sm transition-all duration-300 ${isPromptEditable
+                                    ? 'bg-background border-primary ring-2 ring-primary/20'
+                                    : 'bg-muted/50 cursor-default border-transparent'
                                     }`}
-                                placeholder="Generating prompt..."
                             />
-
-                            {isPromptEditable && (
-                                <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-md">
-                                    <div className="text-amber-600 dark:text-amber-500 mt-0.5">⚠️</div>
-                                    <p className="text-sm text-amber-800 dark:text-amber-300">
-                                        <strong>Tip:</strong> Be specific and clear in your edits. The AI will follow your instructions exactly.
-                                    </p>
-                                </div>
-                            )}
                         </div>
                     </Card>
                 </div>
@@ -480,35 +489,24 @@ const StructuredGeneratorForm = ({ onGenerate, isLoading }: StructuredGeneratorF
 
             {/* Navigation Actions */}
             <div className="flex items-center justify-between pt-8 border-t border-border mt-8">
-                <div>
-                    {step > 1 && (
-                        <Button variant="outline" onClick={handleBack} disabled={isLoading}>
-                            <ArrowLeft className="h-4 w-4 mr-2" /> Back
-                        </Button>
-                    )}
-                </div>
+                <Button variant="ghost" onClick={handleBack} disabled={isLoading || step === 1}>
+                    <ArrowLeft className="h-4 w-4 mr-2" /> Back
+                </Button>
 
-                <div>
+                <div className="flex gap-4">
                     {step < 4 ? (
-                        <Button onClick={handleNext} className="px-8">
-                            {step === 3 ? 'Generate Preview' : 'Next Step'} <ArrowRight className="h-4 w-4 ml-2" />
+                        <Button onClick={handleNext} className="px-10 h-12 text-base font-bold shadow-lg shadow-primary/20 hover:shadow-primary/40 transition-all">
+                            {step === 3 ? 'Review Prompt' : 'Continue'} <ArrowRight className="h-4 w-4 ml-2" />
                         </Button>
                     ) : (
                         <Button
                             onClick={handleSubmit}
                             variant="hero"
                             size="lg"
-                            className="px-8 shadow-lg shadow-primary/25"
+                            className="px-10 h-12 shadow-xl shadow-primary/30"
                             disabled={isLoading}
                         >
-                            {isLoading ? (
-                                <>Generating...</>
-                            ) : (
-                                <>
-                                    <Sparkles className="h-5 w-5 mr-2" />
-                                    Continue & Generate Page
-                                </>
-                            )}
+                            {isLoading ? "Baking your page..." : "Spark It! 🚀"}
                         </Button>
                     )}
                 </div>

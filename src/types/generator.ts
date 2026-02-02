@@ -3,6 +3,7 @@ import type { OccasionType } from "@/constants/occasionFields";
 export interface StructuredFormData {
     // Step 1
     occasion: OccasionType;
+    sub_type: "wishes" | "invitation";
     email: string;
 
     // Step 2: Common

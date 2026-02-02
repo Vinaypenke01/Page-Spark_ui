@@ -20,9 +20,9 @@ const Index = () => {
     try {
       // Use the generated/edited prompt from Step 4
       const requestData: GeneratePageRequest = {
-        prompt: data.prompt || data.generatedPrompt || `Generate a ${data.occasion} page`,
+        prompt: data.prompt || data.generatedPrompt || `Generate a birthday page`,
         email: data.email,
-        page_type: data.occasion,
+        page_type: "birthday",
         theme: data.theme,
         user_data: data as unknown as Record<string, any>,
       };
@@ -31,12 +31,12 @@ const Index = () => {
 
       setGeneratedUrl(response.live_url);
 
-      toast.success("Page generated successfully!", {
-        description: `Your page is live at ${response.live_url}`,
+      toast.success("Birthday page generated successfully!", {
+        description: `Your invitation is live at ${response.live_url}`,
       });
     } catch (error) {
       if (error instanceof ApiRequestError) {
-        toast.error("Failed to generate page", {
+        toast.error("Failed to generate invitation", {
           description: error.message,
         });
       } else {
@@ -66,15 +66,15 @@ const Index = () => {
           <div className="max-w-3xl mx-auto text-center mb-12 animate-fade-in">
             <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-1.5 rounded-full text-sm font-medium mb-6">
               <Sparkles className="h-4 w-4" />
-              AI-Powered Page Generation
+              AI Birthday Invitation Generator
             </div>
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight">
-              Create stunning web pages
+              Create stunning birthday pages
               <span className="text-gradient-primary"> in seconds</span>
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Describe what you need, and our AI will generate a beautiful, live web page for you.
-              No coding required. No account needed.
+              Transform your birthday details into a beautiful, live invitation web page with AI.
+              Shareable link. No coding. Zero effort.
             </p>
           </div>
 
@@ -88,7 +88,7 @@ const Index = () => {
                     onClick={handleCreateNew}
                     className="w-full text-sm text-primary hover:text-primary/80 transition-colors font-medium"
                   >
-                    ← Create another page
+                    ← Create another invitation
                   </button>
                 </div>
               ) : isLoading ? (
@@ -104,18 +104,18 @@ const Index = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <FeatureCard
                 icon={<Zap className="h-6 w-6" />}
-                title="Instant Generation"
-                description="Your page is live in seconds, not hours"
+                title="Instant Magic"
+                description="Your birthday page is live in seconds, not hours"
               />
               <FeatureCard
                 icon={<Globe className="h-6 w-6" />}
-                title="Shareable Links"
-                description="Get a unique URL you can share anywhere"
+                title="Easy Sharing"
+                description="Get a unique URL to send to all your guests via WhatsApp or Mail"
               />
               <FeatureCard
                 icon={<Shield className="h-6 w-6" />}
-                title="No Account Needed"
-                description="Start creating immediately, no signup required"
+                title="Privacy First"
+                description="Secure invitations with no account or password required"
               />
             </div>
           </div>
@@ -126,7 +126,7 @@ const Index = () => {
       <footer className="py-8 border-t border-border">
         <div className="container mx-auto px-4 text-center">
           <p className="text-sm text-muted-foreground">
-            © 2024 Page Spark. Create beautiful pages with AI.
+            © 2024 Birthday Spark. Celebrate every moment with AI.
           </p>
           <div className="mt-4">
             <a href="/admin/login" className="text-xs text-muted-foreground/30 hover:text-muted-foreground transition-colors">
